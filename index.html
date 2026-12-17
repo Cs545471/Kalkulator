@@ -1,0 +1,2539 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Precision Financial Calculator</title>
+    <meta
+      name="description"
+      content="Multi-mode interactive financial calculator supporting Compound Interest, Simple Interest, Daily Compound Interest, and Forex Trading Compounding with Chart.js visualization and CSV export."
+    />
+    <meta property="og:title" content="Precision Financial Calculator" />
+    <meta
+      property="og:description"
+      content="Multi-mode interactive financial calculator supporting Compound Interest, Simple Interest, Daily Compound Interest, and Forex Trading Compounding with Chart.js visualization and CSV export."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Google Fonts: Plus Jakarta Sans & IBM Plex Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+              mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+            },
+            colors: {
+              brand: {
+                50: '#ecfdf5',
+                100: '#d1fae5',
+                600: '#059669',
+                700: '#047857',
+                800: '#065f46',
+              },
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <style>
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        background-color: #f8fafc;
+        color: #0f172a;
+        -webkit-font-smoothing: antialiased;
+      }
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+      input[type='number']::-webkit-inner-spin-button,
+      input[type='number']::-webkit-outer-spin-button {
+        opacity: 1;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        * {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <!-- Top Bar (3-Zone Contract) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <a
+          href="#calculator"
+          class="text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+        >
+          Precision Finance
+        </a>
+
+        <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <a href="#calculator" class="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
+            Calculator
+          </a>
+          <a href="#summary" class="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
+            Summary
+          </a>
+          <a href="#chart-section" class="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
+            Growth Chart
+          </a>
+          <a href="#breakdown-section" class="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
+            Schedule
+          </a>
+        </nav>
+
+        <div class="flex items-center shrink-0">
+          <button
+            type="button"
+            id="btn-reset"
+            class="px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 transition-colors whitespace-nowrap shrink-0"
+          >
+            Reset Mode
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main id="calculator" class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <!-- Title & Mode Switcher -->
+      <div class="mb-8 space-y-5">
+        <div>
+          <h1 id="mode-heading" class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-balance">
+            Compound Interest Calculator
+          </h1>
+          <p id="mode-subheading" class="mt-1.5 text-sm sm:text-base text-slate-600 max-w-3xl">
+            Standard multi-period compounding with regular deposits or withdrawals, annual deposit step-ups, effective annual rate, and doubling-time estimates.
+          </p>
+        </div>
+
+        <!-- 4-Mode Segmented Navigation -->
+        <div
+          id="mode-switcher"
+          role="tablist"
+          aria-label="Financial calculator modes"
+          class="inline-grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 bg-slate-200/75 rounded-xl w-full sm:w-auto"
+        >
+          <button
+            type="button"
+            role="tab"
+            data-mode="compound"
+            class="mode-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 whitespace-nowrap"
+          >
+            Compound Interest
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-mode="simple"
+            class="mode-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 whitespace-nowrap"
+          >
+            Simple Interest
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-mode="daily"
+            class="mode-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 whitespace-nowrap"
+          >
+            Daily Compound
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-mode="forex"
+            class="mode-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 whitespace-nowrap"
+          >
+            Forex Compound
+          </button>
+        </div>
+      </div>
+
+      <!-- Two-Column Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Left Column: Mode Inputs -->
+        <section
+          aria-label="Calculator Parameters"
+          class="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-6 space-y-5"
+        >
+          <!-- Shared Currency Selector -->
+          <div>
+            <label class="block text-sm font-semibold text-slate-900 mb-2">Currency</label>
+            <div
+              id="currency-selector"
+              role="group"
+              aria-label="Currency selector"
+              class="grid grid-cols-6 gap-1 p-1 bg-slate-100 rounded-lg"
+            >
+              <button type="button" data-currency="$" class="currency-btn py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap">$</button>
+              <button type="button" data-currency="€" class="currency-btn py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap">€</button>
+              <button type="button" data-currency="£" class="currency-btn py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap">£</button>
+              <button type="button" data-currency="₹" class="currency-btn py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap">₹</button>
+              <button type="button" data-currency="¥" class="currency-btn py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap">¥</button>
+              <button type="button" data-currency="Rp" class="currency-btn py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap">Rp</button>
+            </div>
+          </div>
+
+          <hr class="border-slate-200" />
+
+          <!-- ========================================================= -->
+          <!-- PANEL 1: COMPOUND INTEREST                                -->
+          <!-- ========================================================= -->
+          <div id="panel-compound" class="mode-panel space-y-5">
+            <div>
+              <label for="ci-principal" class="block text-sm font-semibold text-slate-900 mb-2">
+                Initial Principal (P)
+              </label>
+              <div class="relative flex items-center">
+                <span class="currency-prefix absolute left-3.5 text-sm font-mono font-medium text-slate-500 pointer-events-none select-none">$</span>
+                <input
+                  type="number"
+                  id="ci-principal"
+                  min="0"
+                  step="any"
+                  value="10000"
+                  class="money-input w-full pl-9 pr-3.5 py-2.5 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2.5">
+              <div class="col-span-6">
+                <label for="ci-rate" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Annual Rate (r %)
+                </label>
+                <div class="relative flex items-center">
+                  <input
+                    type="number"
+                    id="ci-rate"
+                    min="0"
+                    step="any"
+                    value="8"
+                    class="w-full pl-3 pr-7 py-2.5 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                  />
+                  <span class="absolute right-3 text-sm font-mono text-slate-500 pointer-events-none">%</span>
+                </div>
+              </div>
+              <div class="col-span-6">
+                <label for="ci-compounding" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Compounding (n)
+                </label>
+                <select
+                  id="ci-compounding"
+                  class="w-full px-2.5 py-2.5 text-sm font-medium bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                >
+                  <option value="365">Daily (365/yr)</option>
+                  <option value="52">Weekly (52/yr)</option>
+                  <option value="12" selected>Monthly (12/yr)</option>
+                  <option value="4">Quarterly (4/yr)</option>
+                  <option value="2">Semi-Annual (2/yr)</option>
+                  <option value="1">Annually (1/yr)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <span class="block text-sm font-semibold text-slate-900 mb-2">Duration (t)</span>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="ci-years" class="block text-xs font-medium text-slate-600 mb-1">Years</label>
+                  <input
+                    type="number"
+                    id="ci-years"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="10"
+                    class="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                  />
+                </div>
+                <div>
+                  <label for="ci-months" class="block text-xs font-medium text-slate-600 mb-1">Months</label>
+                  <input
+                    type="number"
+                    id="ci-months"
+                    min="0"
+                    max="11"
+                    step="1"
+                    value="0"
+                    class="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <hr class="border-slate-200" />
+
+            <!-- Regular Contributions & Annual Increase -->
+            <div>
+              <span class="block text-sm font-semibold text-slate-900 mb-2">Regular Contributions</span>
+              <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-lg">
+                <button type="button" data-ci-contrib="none" class="ci-contrib-btn py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap">None</button>
+                <button type="button" data-ci-contrib="deposit" class="ci-contrib-btn py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap">Deposits</button>
+                <button type="button" data-ci-contrib="withdrawal" class="ci-contrib-btn py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap">Withdrawals</button>
+              </div>
+
+              <div id="ci-contrib-details" class="hidden mt-3 pt-3 border-t border-slate-100 space-y-3">
+                <div class="grid grid-cols-12 gap-2.5">
+                  <div class="col-span-7">
+                    <label for="ci-contrib-amount" class="block text-xs font-medium text-slate-600 mb-1">
+                      <span id="ci-contrib-label">Deposit</span> Amount
+                    </label>
+                    <div class="relative flex items-center">
+                      <span class="currency-prefix absolute left-3 text-sm font-mono font-medium text-slate-500 pointer-events-none">$</span>
+                      <input
+                        type="number"
+                        id="ci-contrib-amount"
+                        min="0"
+                        step="any"
+                        value="200"
+                        class="money-input w-full pl-9 pr-2.5 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                      />
+                    </div>
+                  </div>
+                  <div class="col-span-5">
+                    <label for="ci-contrib-freq" class="block text-xs font-medium text-slate-600 mb-1">Frequency</label>
+                    <select
+                      id="ci-contrib-freq"
+                      class="w-full px-2.5 py-2 text-sm font-medium bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                    >
+                      <option value="monthly" selected>Monthly</option>
+                      <option value="quarterly">Quarterly</option>
+                      <option value="annually">Annually</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="ci-contrib-timing" class="block text-xs font-medium text-slate-600 mb-1">Contribution Timing</label>
+                  <select
+                    id="ci-contrib-timing"
+                    class="w-full px-2.5 py-2 text-xs sm:text-sm font-medium bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                  >
+                    <option value="end" selected>End of each period</option>
+                    <option value="beginning">Beginning of each period</option>
+                  </select>
+                </div>
+
+                <div class="grid grid-cols-12 gap-2.5">
+                  <div class="col-span-7">
+                    <label for="ci-stepup-type" class="block text-xs font-medium text-slate-600 mb-1">Annual Step-Up</label>
+                    <select
+                      id="ci-stepup-type"
+                      class="w-full px-2.5 py-2 text-xs sm:text-sm font-medium bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                    >
+                      <option value="none" selected>None</option>
+                      <option value="percent">Increase by % / yr</option>
+                      <option value="fixed">Increase by amount / yr</option>
+                    </select>
+                  </div>
+                  <div id="ci-stepup-value-wrap" class="col-span-5 hidden">
+                    <label for="ci-stepup-value" class="block text-xs font-medium text-slate-600 mb-1">
+                      <span id="ci-stepup-unit">Rate (%)</span>
+                    </label>
+                    <input
+                      type="number"
+                      id="ci-stepup-value"
+                      min="0"
+                      step="any"
+                      value="5"
+                      class="w-full px-2.5 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- PANEL 2: SIMPLE INTEREST                                  -->
+          <!-- ========================================================= -->
+          <div id="panel-simple" class="mode-panel hidden space-y-5">
+            <div>
+              <label for="si-principal" class="block text-sm font-semibold text-slate-900 mb-2">
+                Initial Principal (P)
+              </label>
+              <div class="relative flex items-center">
+                <span class="currency-prefix absolute left-3.5 text-sm font-mono font-medium text-slate-500 pointer-events-none select-none">$</span>
+                <input
+                  type="number"
+                  id="si-principal"
+                  min="0"
+                  step="any"
+                  value="10000"
+                  class="money-input w-full pl-9 pr-3.5 py-2.5 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="si-rate" class="block text-sm font-semibold text-slate-900 mb-2">
+                Interest Rate &amp; Period
+              </label>
+              <div class="grid grid-cols-12 gap-2.5">
+                <div class="col-span-6 relative flex items-center">
+                  <input
+                    type="number"
+                    id="si-rate"
+                    min="0"
+                    step="any"
+                    value="8"
+                    class="w-full pl-3.5 pr-8 py-2.5 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                  />
+                  <span class="absolute right-3 text-sm font-mono text-slate-500 pointer-events-none">%</span>
+                </div>
+                <div class="col-span-6">
+                  <select
+                    id="si-rate-period"
+                    class="w-full h-full px-3 py-2.5 text-sm font-medium bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                  >
+                    <option value="yearly" selected>Yearly</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="daily">Daily</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <span class="block text-sm font-semibold text-slate-900 mb-2">Duration</span>
+              <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label for="si-years" class="block text-xs font-medium text-slate-600 mb-1">Years</label>
+                  <input type="number" id="si-years" min="0" max="100" step="1" value="5" class="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20" />
+                </div>
+                <div>
+                  <label for="si-months" class="block text-xs font-medium text-slate-600 mb-1">Months</label>
+                  <input type="number" id="si-months" min="0" max="1199" step="1" value="0" class="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20" />
+                </div>
+                <div>
+                  <label for="si-days" class="block text-xs font-medium text-slate-600 mb-1">Days</label>
+                  <input type="number" id="si-days" min="0" max="36500" step="1" value="0" class="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20" />
+                </div>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-500">
+                Simple interest accrues strictly on initial principal P without compounding.
+              </p>
+            </div>
+
+            <hr class="border-slate-200" />
+
+            <!-- Simple Interest Optional Contributions -->
+            <div>
+              <span class="block text-sm font-semibold text-slate-900 mb-2">Additional Cash Flows (Optional)</span>
+              <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-lg">
+                <button type="button" data-si-contrib="none" class="si-contrib-btn py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap">None</button>
+                <button type="button" data-si-contrib="deposit" class="si-contrib-btn py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap">Deposits</button>
+                <button type="button" data-si-contrib="withdrawal" class="si-contrib-btn py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap">Withdrawals</button>
+              </div>
+              <div id="si-contrib-details" class="hidden mt-3 pt-3 border-t border-slate-100 grid grid-cols-12 gap-2.5">
+                <div class="col-span-7">
+                  <label for="si-contrib-amount" class="block text-xs font-medium text-slate-600 mb-1">
+                    <span id="si-contrib-label">Deposit</span> Amount
+                  </label>
+                  <div class="relative flex items-center">
+                    <span class="currency-prefix absolute left-3 text-sm font-mono font-medium text-slate-500 pointer-events-none">$</span>
+                    <input
+                      type="number"
+                      id="si-contrib-amount"
+                      min="0"
+                      step="any"
+                      value="100"
+                      class="money-input w-full pl-9 pr-2.5 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                    />
+                  </div>
+                </div>
+                <div class="col-span-5">
+                  <label for="si-contrib-freq" class="block text-xs font-medium text-slate-600 mb-1">Frequency</label>
+                  <select id="si-contrib-freq" class="w-full px-2.5 py-2 text-sm font-medium bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20">
+                    <option value="monthly" selected>Monthly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- PANEL 3: DAILY COMPOUND                                   -->
+          <!-- ========================================================= -->
+          <div id="panel-daily" class="mode-panel hidden space-y-5">
+            <div>
+              <label for="dc-principal" class="block text-sm font-semibold text-slate-900 mb-2">
+                Principal Amount
+              </label>
+              <div class="relative flex items-center">
+                <span class="currency-prefix absolute left-3.5 text-sm font-mono font-medium text-slate-500 pointer-events-none select-none">$</span>
+                <input
+                  type="number"
+                  id="dc-principal"
+                  min="0"
+                  step="any"
+                  value="10000"
+                  class="money-input w-full pl-9 pr-3.5 py-2.5 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="dc-rate" class="block text-sm font-semibold text-slate-900 mb-2">
+                Interest Rate &amp; Period
+              </label>
+              <div class="grid grid-cols-12 gap-2.5">
+                <div class="col-span-6 relative flex items-center">
+                  <input
+                    type="number"
+                    id="dc-rate"
+                    min="0"
+                    step="any"
+                    value="10"
+                    class="w-full pl-3.5 pr-8 py-2.5 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                  />
+                  <span class="absolute right-3 text-sm font-mono text-slate-500 pointer-events-none">%</span>
+                </div>
+                <div class="col-span-6">
+                  <select id="dc-rate-period" class="w-full h-full px-3 py-2.5 text-sm font-medium bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20">
+                    <option value="yearly" selected>Yearly</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="daily">Daily</option>
+                  </select>
+                </div>
+              </div>
+              <p id="dc-effective-rate-note" class="mt-1.5 text-xs font-mono tabular-nums text-slate-500">
+                Effective daily rate: 0.026116%
+              </p>
+            </div>
+
+            <div>
+              <span class="block text-sm font-semibold text-slate-900 mb-2">Duration</span>
+              <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label for="dc-years" class="block text-xs font-medium text-slate-600 mb-1">Years</label>
+                  <input type="number" id="dc-years" min="0" max="100" step="1" value="1" class="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20" />
+                </div>
+                <div>
+                  <label for="dc-months" class="block text-xs font-medium text-slate-600 mb-1">Months</label>
+                  <input type="number" id="dc-months" min="0" max="1199" step="1" value="0" class="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20" />
+                </div>
+                <div>
+                  <label for="dc-days" class="block text-xs font-medium text-slate-600 mb-1">Days</label>
+                  <input type="number" id="dc-days" min="0" max="36500" step="1" value="0" class="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label for="dc-start-date" class="block text-sm font-semibold text-slate-900 mb-2">Start Date</label>
+              <input type="date" id="dc-start-date" class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20" />
+            </div>
+
+            <div>
+              <span class="block text-sm font-semibold text-slate-900 mb-2">Include All Days of Week</span>
+              <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
+                <button type="button" data-dc-days="true" class="dc-days-btn py-2 px-3 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap">Yes (365/yr)</button>
+                <button type="button" data-dc-days="false" class="dc-days-btn py-2 px-3 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap">No (Weekdays)</button>
+              </div>
+              <p id="dc-schedule-note" class="mt-1.5 text-xs text-slate-500">Compounds every calendar day including weekends.</p>
+            </div>
+
+            <hr class="border-slate-200" />
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label for="dc-reinvest" class="text-sm font-semibold text-slate-900">Daily Reinvest Rate</label>
+                <span id="dc-cash-out-note" class="text-xs font-mono tabular-nums text-slate-500">0% withdrawn</span>
+              </div>
+              <select id="dc-reinvest" class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"></select>
+            </div>
+
+            <div>
+              <span class="block text-sm font-semibold text-slate-900 mb-2">Additional Contributions</span>
+              <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-lg">
+                <button type="button" data-dc-contrib="none" class="dc-contrib-btn py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap">None</button>
+                <button type="button" data-dc-contrib="deposit" class="dc-contrib-btn py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap">Deposits</button>
+                <button type="button" data-dc-contrib="withdrawal" class="dc-contrib-btn py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap">Withdrawals</button>
+              </div>
+              <div id="dc-contrib-details" class="hidden mt-3 pt-3 border-t border-slate-100 grid grid-cols-12 gap-2.5">
+                <div class="col-span-7">
+                  <label for="dc-contrib-amount" class="block text-xs font-medium text-slate-600 mb-1">
+                    <span id="dc-contrib-label">Deposit</span> Amount
+                  </label>
+                  <div class="relative flex items-center">
+                    <span class="currency-prefix absolute left-3 text-sm font-mono font-medium text-slate-500 pointer-events-none">$</span>
+                    <input type="number" id="dc-contrib-amount" min="0" step="any" value="100" class="money-input w-full pl-9 pr-2.5 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20" />
+                  </div>
+                </div>
+                <div class="col-span-5">
+                  <label for="dc-contrib-freq" class="block text-xs font-medium text-slate-600 mb-1">Frequency</label>
+                  <select id="dc-contrib-freq" class="w-full px-2.5 py-2 text-sm font-medium bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20">
+                    <option value="monthly" selected>Monthly</option>
+                    <option value="daily">Daily</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- PANEL 4: FOREX COMPOUND                                   -->
+          <!-- ========================================================= -->
+          <div id="panel-forex" class="mode-panel hidden space-y-5">
+            <div>
+              <label for="fx-balance" class="block text-sm font-semibold text-slate-900 mb-2">
+                Starting Account Balance
+              </label>
+              <div class="relative flex items-center">
+                <span class="currency-prefix absolute left-3.5 text-sm font-mono font-medium text-slate-500 pointer-events-none select-none">$</span>
+                <input
+                  type="number"
+                  id="fx-balance"
+                  min="0"
+                  step="any"
+                  value="1000"
+                  class="money-input w-full pl-9 pr-3.5 py-2.5 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2.5">
+              <div class="col-span-6">
+                <label for="fx-gain" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Target Gain (%)
+                </label>
+                <div class="relative flex items-center">
+                  <input
+                    type="number"
+                    id="fx-gain"
+                    min="0"
+                    step="any"
+                    value="2"
+                    class="w-full pl-3 pr-7 py-2.5 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                  />
+                  <span class="absolute right-3 text-sm font-mono text-slate-500 pointer-events-none">%</span>
+                </div>
+              </div>
+              <div class="col-span-6">
+                <label for="fx-period-type" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Compounding Unit
+                </label>
+                <select
+                  id="fx-period-type"
+                  class="w-full px-2.5 py-2.5 text-sm font-medium bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+                >
+                  <option value="Trade" selected>Per Trade</option>
+                  <option value="Session">Per Session / Day</option>
+                  <option value="Week">Per Week</option>
+                  <option value="Month">Per Month</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="fx-count" class="block text-sm font-semibold text-slate-900 mb-2">
+                Number of <span id="fx-count-unit-label">Trades</span>
+              </label>
+              <input
+                type="number"
+                id="fx-count"
+                min="1"
+                max="2000"
+                step="1"
+                value="50"
+                class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+              />
+            </div>
+
+            <hr class="border-slate-200" />
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label for="fx-reinvest" class="text-sm font-semibold text-slate-900">
+                  Profit Reinvest Rate
+                </label>
+                <span id="fx-withdraw-note" class="text-xs font-mono tabular-nums text-slate-500">
+                  0% withdrawn
+                </span>
+              </div>
+              <select
+                id="fx-reinvest"
+                class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+              ></select>
+              <p class="mt-1.5 text-xs text-slate-500">
+                Percentage of profit kept in trading equity; the remainder is booked as withdrawn profit.
+              </p>
+            </div>
+          </div>
+
+          <!-- Shared Notice Banner -->
+          <div
+            id="calc-notice"
+            class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2.5"
+          ></div>
+        </section>
+
+        <!-- Right Column: Results, Transparency Bar, Chart & Breakdown -->
+        <div class="lg:col-span-8 space-y-6">
+          <!-- Summary Result Card -->
+          <section id="summary" aria-label="Calculation Summary" class="bg-white border border-slate-200 rounded-xl p-6">
+            <div class="flex flex-wrap items-baseline justify-between gap-4 pb-5 border-b border-slate-200">
+              <div>
+                <p id="res-hero-label" class="text-sm font-medium text-slate-600">Projected Future Value</p>
+                <div class="mt-1 flex items-baseline gap-3 flex-wrap">
+                  <span
+                    id="res-hero-value"
+                    class="text-3xl sm:text-4xl font-bold font-mono tabular-nums tracking-tight text-slate-900"
+                  >
+                    $0.00
+                  </span>
+                  <span
+                    id="res-hero-badge"
+                    class="text-sm font-mono tabular-nums font-medium text-brand-700"
+                  >
+                    +0.00%
+                  </span>
+                </div>
+              </div>
+
+              <div class="text-left sm:text-right">
+                <p id="res-right-label" class="text-xs font-medium text-slate-500">Effective Annual Rate</p>
+                <p id="res-right-value" class="mt-0.5 text-base font-semibold font-mono tabular-nums text-slate-900">
+                  0.00%
+                </p>
+                <p id="res-right-sub" class="mt-0.5 text-xs text-slate-500 font-mono tabular-nums">
+                  -
+                </p>
+              </div>
+            </div>
+
+            <!-- Secondary KPI Grid (up to 4 clean columns) -->
+            <div id="kpi-grid" class="pt-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5"></div>
+
+            <!-- Formula Transparency Strip -->
+            <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <span id="formula-display" class="font-mono tabular-nums text-slate-700"></span>
+              <span id="formula-meta" class="font-mono tabular-nums text-slate-500"></span>
+            </div>
+          </section>
+
+          <!-- Interactive Chart Section -->
+          <section id="chart-section" aria-label="Growth Visualization" class="bg-white border border-slate-200 rounded-xl p-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+              <div>
+                <h2 class="text-base font-semibold text-slate-900">Balance Trajectory</h2>
+                <p id="chart-subtitle" class="text-xs text-slate-500 mt-0.5">
+                  Comparing total projected balance against capital invested
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600">
+                <span class="flex items-center gap-1.5">
+                  <span class="inline-block w-3 h-0.5 bg-brand-700"></span>
+                  <span id="legend-primary">Balance</span>
+                </span>
+                <span class="flex items-center gap-1.5">
+                  <span class="inline-block w-3 h-0.5 bg-slate-400"></span>
+                  <span id="legend-baseline">Net Capital</span>
+                </span>
+                <span id="legend-withdrawn-wrap" class="hidden flex items-center gap-1.5">
+                  <span class="inline-block w-3 h-0.5 bg-amber-600"></span>
+                  <span>Cumulative Withdrawn</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="relative w-full h-72 sm:h-80">
+              <canvas id="growth-chart"></canvas>
+            </div>
+          </section>
+
+          <!-- Detailed Schedule Breakdown -->
+          <section id="breakdown-section" aria-label="Breakdown Schedule" class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="p-6 pb-4 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200">
+              <div>
+                <h2 class="text-base font-semibold text-slate-900">Period Breakdown</h2>
+                <p id="table-row-count" class="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">0 rows</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3">
+                <div
+                  id="table-view-toggle"
+                  role="group"
+                  aria-label="Schedule granularity"
+                  class="flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
+                >
+                  <button type="button" data-view="daily" class="view-btn px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap">Daily</button>
+                  <button type="button" data-view="monthly" class="view-btn px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap">Monthly</button>
+                  <button type="button" data-view="yearly" class="view-btn px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap">Yearly</button>
+                </div>
+
+                <button
+                  type="button"
+                  id="btn-export-csv"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                  Export CSV
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead id="breakdown-thead"></thead>
+                <tbody id="breakdown-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm font-mono tabular-nums text-slate-800"></tbody>
+              </table>
+            </div>
+
+            <div id="table-empty-state" class="hidden py-12 px-6 text-center text-sm text-slate-500">
+              Adjust duration or period count above 0 to generate the schedule.
+            </div>
+
+            <div id="table-pagination" class="hidden px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+              <span id="pagination-info" class="font-mono tabular-nums">Showing 1–60</span>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-prev-page" class="px-3 py-1.5 font-medium bg-white border border-slate-200 rounded-md hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none transition-colors">
+                  Previous
+                </button>
+                <button type="button" id="btn-next-page" class="px-3 py-1.5 font-medium bg-white border border-slate-200 rounded-md hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none transition-colors">
+                  Next
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Disclaimer Footer -->
+    <footer class="mt-12 border-t border-slate-200 bg-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-500">
+        <p class="max-w-3xl leading-relaxed">
+          Disclaimer: Hasil perhitungan, proyeksi pertumbuhan, dan jadwal simulasi yang ditampilkan bersifat informasi umum semata dan bukan merupakan saran keuangan, pajak, maupun rekomendasi investasi resmi.
+        </p>
+        <p class="whitespace-nowrap shrink-0 text-slate-400">
+          Precision Finance
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        'use strict';
+
+        // -------------------------------------------------------------------
+        // Helpers & Formatting
+        // -------------------------------------------------------------------
+        function getTodayISO() {
+          const now = new Date();
+          return (
+            now.getFullYear() +
+            '-' +
+            String(now.getMonth() + 1).padStart(2, '0') +
+            '-' +
+            String(now.getDate()).padStart(2, '0')
+          );
+        }
+
+        function parseLocalDate(isoStr) {
+          if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) {
+            const now = new Date();
+            return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          }
+          const parts = isoStr.split('-').map(Number);
+          return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+
+        function toISODate(date) {
+          return (
+            date.getFullYear() +
+            '-' +
+            String(date.getMonth() + 1).padStart(2, '0') +
+            '-' +
+            String(date.getDate()).padStart(2, '0')
+          );
+        }
+
+        function addYearsMonthsDays(startDate, years, months, days) {
+          const totalMonths = years * 12 + months;
+          const targetMonthRaw = startDate.getMonth() + totalMonths;
+          const targetYear = startDate.getFullYear() + Math.floor(targetMonthRaw / 12);
+          const targetMonth = ((targetMonthRaw % 12) + 12) % 12;
+          const maxDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+          const clampedDay = Math.min(startDate.getDate(), maxDay);
+          const result = new Date(targetYear, targetMonth, clampedDay);
+          result.setDate(result.getDate() + days);
+          return result;
+        }
+
+        const DATE_FMT = new Intl.DateTimeFormat('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+        });
+
+        const MONTH_FMT = new Intl.DateTimeFormat('en-US', {
+          year: 'numeric',
+          month: 'short',
+        });
+
+        const NUM_FMT = new Intl.NumberFormat('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+
+        let activeCurrency = '$';
+        let activeMode = 'compound'; // 'compound' | 'simple' | 'daily' | 'forex'
+        let tableView = 'yearly';
+        let currentPage = 1;
+        const PAGE_SIZE = 60;
+        let lastResult = null;
+        let growthChart = null;
+
+        function formatMoney(val) {
+          const space = activeCurrency === 'Rp' ? ' ' : '';
+          const neg = val < -0.000001;
+          return (neg ? '-' : '') + activeCurrency + space + NUM_FMT.format(Math.abs(val));
+        }
+
+        function formatSignedMoney(val) {
+          const space = activeCurrency === 'Rp' ? ' ' : '';
+          if (Math.abs(val) < 0.005) return activeCurrency + space + '0.00';
+          return (val > 0 ? '+' : '-') + activeCurrency + space + NUM_FMT.format(Math.abs(val));
+        }
+
+        // -------------------------------------------------------------------
+        // Mode State Defaults
+        // -------------------------------------------------------------------
+        const MODE_META = {
+          compound: {
+            title: 'Compound Interest Calculator',
+            subtitle:
+              'Multi-period compounding (A = P(1 + r/n)^(nt)) with recurring deposits or withdrawals, annual deposit step-ups, EAR/APY, and doubling-time estimates.',
+            defaultView: 'yearly',
+          },
+          simple: {
+            title: 'Simple Interest Calculator',
+            subtitle:
+              'Linear interest calculated strictly on initial principal (I = P × r × t), with optional regular deposits or withdrawals.',
+            defaultView: 'yearly',
+          },
+          daily: {
+            title: 'Daily Compound Interest Calculator',
+            subtitle:
+              'Day-by-day compounding with calendar or weekday-only schedules, daily profit reinvestment split, and recurring cash flows.',
+            defaultView: 'monthly',
+          },
+          forex: {
+            title: 'Forex Compounding Simulator',
+            subtitle:
+              'Simulate trading account equity growth per trade, session, week, or month with configurable profit reinvestment and withdrawal splits.',
+            defaultView: 'per-unit',
+          },
+        };
+
+        const state = {
+          compound: {
+            principal: 10000,
+            rate: 8,
+            n: 12,
+            years: 10,
+            months: 0,
+            contribType: 'none',
+            contribAmount: 200,
+            contribFreq: 'monthly',
+            contribTiming: 'end',
+            stepUpType: 'none',
+            stepUpValue: 5,
+          },
+          simple: {
+            principal: 10000,
+            rate: 8,
+            ratePeriod: 'yearly',
+            years: 5,
+            months: 0,
+            days: 0,
+            contribType: 'none',
+            contribAmount: 100,
+            contribFreq: 'monthly',
+          },
+          daily: {
+            principal: 10000,
+            rate: 10,
+            ratePeriod: 'yearly',
+            years: 1,
+            months: 0,
+            days: 0,
+            startDate: getTodayISO(),
+            includeAllDays: true,
+            reinvestRate: 100,
+            contribType: 'none',
+            contribAmount: 100,
+            contribFreq: 'monthly',
+          },
+          forex: {
+            balance: 1000,
+            gainPercent: 2,
+            periodType: 'Trade',
+            count: 50,
+            reinvestRate: 100,
+          },
+        };
+
+        // -------------------------------------------------------------------
+        // Populate Reinvest Dropdowns (100% down to 0% step 5%)
+        // -------------------------------------------------------------------
+        function populateReinvestSelect(selectEl) {
+          selectEl.innerHTML = '';
+          for (let pct = 100; pct >= 0; pct -= 5) {
+            const opt = document.createElement('option');
+            opt.value = String(pct);
+            opt.textContent = pct + '% reinvested (' + (100 - pct) + '% withdrawn)';
+            if (pct === 100) opt.selected = true;
+            selectEl.appendChild(opt);
+          }
+        }
+        populateReinvestSelect(document.getElementById('dc-reinvest'));
+        populateReinvestSelect(document.getElementById('fx-reinvest'));
+
+        // -------------------------------------------------------------------
+        // Mode 1 Engine: Compound Interest (A = P * (1 + r/n)^(n*t))
+        // -------------------------------------------------------------------
+        function simulateCompound() {
+          const s = state.compound;
+          const P = Math.max(0, Number(s.principal) || 0);
+          const r = Math.max(0, Number(s.rate) || 0) / 100;
+          const n = Math.max(1, Number(s.n) || 12);
+          const years = Math.max(0, Math.min(100, Math.floor(Number(s.years) || 0)));
+          const months = Math.max(0, Math.min(11, Math.floor(Number(s.months) || 0)));
+          const totalMonths = years * 12 + months;
+          const tYears = totalMonths / 12;
+
+          // Effective Annual Rate (EAR) = (1 + r/n)^n - 1
+          const ear = r === 0 ? 0 : Math.pow(1 + r / n, n) - 1;
+          const monthlyEffectiveRate = r === 0 ? 0 : Math.pow(1 + r / n, n / 12) - 1;
+
+          // Doubling time at current compounding rate: ln(2) / (n * ln(1 + r/n))
+          let doublingYears = null;
+          if (r > 0) {
+            doublingYears = Math.log(2) / (n * Math.log(1 + r / n));
+          }
+
+          const contribType = s.contribType; // 'none' | 'deposit' | 'withdrawal'
+          const baseContrib = contribType === 'none' ? 0 : Math.max(0, Number(s.contribAmount) || 0);
+          const contribFreq = s.contribFreq; // 'monthly' | 'quarterly' | 'annually'
+          const contribIntervalMonths = contribFreq === 'monthly' ? 1 : contribFreq === 'quarterly' ? 3 : 12;
+          const isBeginning = s.contribTiming === 'beginning';
+
+          let balance = P;
+          let netCapital = P;
+          let totalInterest = 0;
+          let totalDeposits = 0;
+          let totalWithdrawals = 0;
+          let depleted = false;
+          let simulatedDoubleMonth = null;
+
+          const monthlyRows = [];
+          const yearlyMap = new Map();
+
+          for (let m = 1; m <= totalMonths; m++) {
+            const yearNum = Math.ceil(m / 12);
+            const startBal = balance;
+
+            // Annual step-up calculation (Year 1 = base, Year 2+ = stepped up)
+            let activeContrib = baseContrib;
+            if (contribType !== 'none' && baseContrib > 0 && yearNum > 1) {
+              if (s.stepUpType === 'percent') {
+                const incPct = Math.max(0, Number(s.stepUpValue) || 0) / 100;
+                activeContrib = baseContrib * Math.pow(1 + incPct, yearNum - 1);
+              } else if (s.stepUpType === 'fixed') {
+                const incFixed = Math.max(0, Number(s.stepUpValue) || 0);
+                activeContrib = baseContrib + incFixed * (yearNum - 1);
+              }
+            }
+
+            const isContribMonth =
+              contribType !== 'none' &&
+              activeContrib > 0 &&
+              ((isBeginning && (m - 1) % contribIntervalMonths === 0) ||
+                (!isBeginning && m % contribIntervalMonths === 0));
+
+            let monthContrib = 0;
+
+            if (isContribMonth && isBeginning) {
+              if (contribType === 'deposit') {
+                balance += activeContrib;
+                netCapital += activeContrib;
+                totalDeposits += activeContrib;
+                monthContrib = activeContrib;
+              } else {
+                const actual = Math.min(balance, activeContrib);
+                if (actual < activeContrib - 0.0001) depleted = true;
+                balance -= actual;
+                netCapital -= actual;
+                totalWithdrawals += actual;
+                monthContrib = -actual;
+              }
+            }
+
+            const monthInterest = balance * monthlyEffectiveRate;
+            balance += monthInterest;
+            totalInterest += monthInterest;
+
+            if (isContribMonth && !isBeginning) {
+              if (contribType === 'deposit') {
+                balance += activeContrib;
+                netCapital += activeContrib;
+                totalDeposits += activeContrib;
+                monthContrib = activeContrib;
+              } else {
+                const actual = Math.min(balance, activeContrib);
+                if (actual < activeContrib - 0.0001) depleted = true;
+                balance -= actual;
+                netCapital -= actual;
+                totalWithdrawals += actual;
+                monthContrib = -actual;
+              }
+            }
+
+            if (P > 0 && simulatedDoubleMonth === null && balance >= P * 2) {
+              simulatedDoubleMonth = m;
+            }
+
+            monthlyRows.push({
+              periodLabel: 'Month ' + m,
+              startBalance: startBal,
+              interest: monthInterest,
+              contribution: monthContrib,
+              endBalance: balance,
+              netCapital: netCapital,
+              cashWithdrawn: 0,
+              cumulativeCashWithdrawn: 0,
+            });
+
+            if (!yearlyMap.has(yearNum)) {
+              yearlyMap.set(yearNum, {
+                periodLabel: 'Year ' + yearNum,
+                startBalance: startBal,
+                interest: 0,
+                contribution: 0,
+                endBalance: balance,
+                netCapital: netCapital,
+                cashWithdrawn: 0,
+                cumulativeCashWithdrawn: 0,
+              });
+            }
+            const yAgg = yearlyMap.get(yearNum);
+            yAgg.interest += monthInterest;
+            yAgg.contribution += monthContrib;
+            yAgg.endBalance = balance;
+            yAgg.netCapital = netCapital;
+          }
+
+          // Exact closed-form verification when contribType === 'none'
+          if (contribType === 'none' && totalMonths > 0) {
+            balance = P * Math.pow(1 + r / n, n * tYears);
+            totalInterest = balance - P;
+          }
+
+          // Total Return on Investment (RoR %)
+          const investedBase = contribType === 'deposit' ? P + totalDeposits : P;
+          const rorPct = investedBase > 0 ? (totalInterest / investedBase) * 100 : 0;
+
+          const doublingStr =
+            doublingYears === null
+              ? 'N/A (0% rate)'
+              : doublingYears.toFixed(2) + ' yrs (Rule of 72: ' + (72 / (r * 100)).toFixed(1) + ' yrs)';
+
+          const kpis = [
+            {
+              label: 'Total Interest Earned',
+              value: formatMoney(totalInterest),
+              sub: 'Compounded ' + n + '× per year',
+              accent: true,
+            },
+            {
+              label: 'Total Return (RoR)',
+              value: (rorPct >= 0 ? '+' : '') + rorPct.toFixed(2) + '%',
+              sub: 'Interest vs total capital invested',
+            },
+            {
+              label: 'Doubling Time',
+              value: doublingYears === null ? 'N/A' : doublingYears.toFixed(2) + ' yrs',
+              sub:
+                doublingYears === null
+                  ? 'Requires rate > 0%'
+                  : simulatedDoubleMonth && contribType === 'deposit'
+                    ? 'With deposits: ~' + (simulatedDoubleMonth / 12).toFixed(1) + ' yrs'
+                    : 'Rule of 72 est: ' + (72 / (r * 100)).toFixed(1) + ' yrs',
+            },
+            contribType === 'deposit'
+              ? {
+                  label: 'Total Deposits',
+                  value: formatMoney(totalDeposits),
+                  sub: 'Initial ' + formatMoney(P) + ' + deposits',
+                }
+              : contribType === 'withdrawal'
+                ? {
+                    label: 'Total Withdrawals',
+                    value: formatMoney(totalWithdrawals),
+                    sub: 'Initial principal ' + formatMoney(P),
+                  }
+                : {
+                    label: 'Initial Principal (P)',
+                    value: formatMoney(P),
+                    sub: tYears.toFixed(2) + ' years total',
+                  },
+          ];
+
+          return {
+            mode: 'compound',
+            heroLabel: 'Projected Future Value (A)',
+            heroValue: balance,
+            heroBadge:
+              P > 0 ? (((balance - P) / P >= 0 ? '+' : '') + (((balance - P) / P) * 100).toFixed(2) + '% vs P') : '',
+            rightLabel: 'Effective Annual Rate (EAR)',
+            rightValue: (ear * 100).toFixed(3) + '%',
+            rightSub: 'Nominal ' + (r * 100).toFixed(2) + '% · n = ' + n,
+            kpis: kpis,
+            formulaText:
+              'A = ' +
+              formatMoney(P) +
+              ' × (1 + ' +
+              (r * 100).toFixed(2) +
+              '% / ' +
+              n +
+              ')^(' +
+              n +
+              ' × ' +
+              tYears.toFixed(2) +
+              ')',
+            formulaMeta: 'Doubling: ' + doublingStr,
+            notice: depleted
+              ? 'Balance reached zero early because scheduled withdrawals exceeded available funds.'
+              : totalMonths === 0
+                ? 'Set duration above 0 months to run the projection.'
+                : '',
+            hasCashWithdrawn: false,
+            hasContrib: contribType !== 'none',
+            contribHeader: contribType === 'withdrawal' ? 'Withdrawals' : 'Deposits',
+            startValue: P,
+            startLabel: 'Start',
+            views: ['monthly', 'yearly'],
+            rowsByView: {
+              monthly: monthlyRows,
+              yearly: Array.from(yearlyMap.values()),
+            },
+            chartRows: totalMonths <= 36 ? monthlyRows : Array.from(yearlyMap.values()),
+          };
+        }
+
+        // -------------------------------------------------------------------
+        // Mode 2 Engine: Simple Interest (I = P * r * t)
+        // -------------------------------------------------------------------
+        function simulateSimple() {
+          const s = state.simple;
+          const P = Math.max(0, Number(s.principal) || 0);
+          const ratePct = Math.max(0, Number(s.rate) || 0);
+          const r = ratePct / 100;
+          const years = Math.max(0, Math.min(100, Math.floor(Number(s.years) || 0)));
+          const months = Math.max(0, Math.min(1199, Math.floor(Number(s.months) || 0)));
+          const days = Math.max(0, Math.min(36500, Math.floor(Number(s.days) || 0)));
+
+          const totalDaysExact = years * 365 + months * (365 / 12) + days;
+          const totalYearsExact = years + months / 12 + days / 365;
+          const totalMonthsExact = years * 12 + months + days / (365 / 12);
+
+          let periods = totalYearsExact;
+          let annualRate = r;
+          let periodLabelUnit = 'years';
+
+          if (s.ratePeriod === 'daily') {
+            periods = totalDaysExact;
+            annualRate = r * 365;
+            periodLabelUnit = 'days';
+          } else if (s.ratePeriod === 'weekly') {
+            periods = totalDaysExact / 7;
+            annualRate = r * (365 / 7);
+            periodLabelUnit = 'weeks';
+          } else if (s.ratePeriod === 'monthly') {
+            periods = totalMonthsExact;
+            annualRate = r * 12;
+            periodLabelUnit = 'months';
+          }
+
+          // Strict Simple Interest Formula: I = P * r_period * periods
+          const exactTotalInterest = P * r * periods;
+          const annualInterest = P * annualRate;
+          const monthlyInterest = annualInterest / 12;
+
+          const contribType = s.contribType;
+          const contribAmt = contribType === 'none' ? 0 : Math.max(0, Number(s.contribAmount) || 0);
+          const contribFreq = s.contribFreq; // 'monthly' | 'yearly'
+
+          // Build schedule (monthly steps for whole months + fractional tail if days > 0)
+          const wholeMonths = years * 12 + months;
+          const monthlyRows = [];
+          const yearlyMap = new Map();
+
+          let runningInterest = 0;
+          let runningContrib = 0;
+          let totalDeposits = 0;
+          let totalWithdrawals = 0;
+          let depleted = false;
+
+          const steps = wholeMonths + (days > 0 ? 1 : 0);
+
+          for (let i = 1; i <= steps; i++) {
+            const isTailDays = days > 0 && i === steps;
+            const stepYearFrac = isTailDays ? days / 365 : 1 / 12;
+            const stepInterest = P * annualRate * stepYearFrac;
+            const startBal = Math.max(0, P + runningInterest + runningContrib);
+
+            let stepContrib = 0;
+            if (!isTailDays && contribType !== 'none' && contribAmt > 0) {
+              if (contribFreq === 'monthly' || (contribFreq === 'yearly' && i % 12 === 0)) {
+                if (contribType === 'deposit') {
+                  stepContrib = contribAmt;
+                  totalDeposits += contribAmt;
+                } else {
+                  const avail = Math.max(0, startBal + stepInterest);
+                  const actual = Math.min(avail, contribAmt);
+                  if (actual < contribAmt - 0.0001) depleted = true;
+                  stepContrib = -actual;
+                  totalWithdrawals += actual;
+                }
+              }
+            }
+
+            runningInterest += stepInterest;
+            runningContrib += stepContrib;
+            const endBal = Math.max(0, P + runningInterest + runningContrib);
+            const netCapital = Math.max(0, P + runningContrib);
+
+            const label = isTailDays
+              ? days + (days === 1 ? ' Extra Day' : ' Extra Days')
+              : 'Month ' + i;
+            const yearIdx = isTailDays ? Math.ceil((wholeMonths + 1) / 12) : Math.ceil(i / 12);
+
+            monthlyRows.push({
+              periodLabel: label,
+              startBalance: startBal,
+              interest: stepInterest,
+              contribution: stepContrib,
+              endBalance: endBal,
+              netCapital: netCapital,
+              cashWithdrawn: 0,
+              cumulativeCashWithdrawn: 0,
+            });
+
+            if (!yearlyMap.has(yearIdx)) {
+              yearlyMap.set(yearIdx, {
+                periodLabel: 'Year ' + yearIdx,
+                startBalance: startBal,
+                interest: 0,
+                contribution: 0,
+                endBalance: endBal,
+                netCapital: netCapital,
+                cashWithdrawn: 0,
+                cumulativeCashWithdrawn: 0,
+              });
+            }
+            const yAgg = yearlyMap.get(yearIdx);
+            yAgg.interest += stepInterest;
+            yAgg.contribution += stepContrib;
+            yAgg.endBalance = endBal;
+            yAgg.netCapital = netCapital;
+          }
+
+          const finalBalance = Math.max(0, P + exactTotalInterest + (totalDeposits - totalWithdrawals));
+          const investedBase = contribType === 'deposit' ? P + totalDeposits : P;
+          const rorPct = investedBase > 0 ? (exactTotalInterest / investedBase) * 100 : 0;
+
+          const kpis = [
+            {
+              label: 'Total Simple Interest',
+              value: formatMoney(exactTotalInterest),
+              sub: formatMoney(monthlyInterest) + ' / month flat',
+              accent: true,
+            },
+            {
+              label: 'Total Return (%)',
+              value: (rorPct >= 0 ? '+' : '') + rorPct.toFixed(2) + '%',
+              sub: 'Linear return on principal',
+            },
+            {
+              label: 'Annual Interest',
+              value: formatMoney(annualInterest),
+              sub: formatMoney(annualInterest / 365) + ' / day flat',
+            },
+            contribType === 'deposit'
+              ? {
+                  label: 'Total Deposits',
+                  value: formatMoney(totalDeposits),
+                  sub: 'Principal ' + formatMoney(P) + ' + deposits',
+                }
+              : contribType === 'withdrawal'
+                ? {
+                    label: 'Total Withdrawals',
+                    value: formatMoney(totalWithdrawals),
+                    sub: 'Initial principal ' + formatMoney(P),
+                  }
+                : {
+                    label: 'Initial Principal (P)',
+                    value: formatMoney(P),
+                    sub: periods.toFixed(2) + ' ' + periodLabelUnit,
+                  },
+          ];
+
+          return {
+            mode: 'simple',
+            heroLabel: 'Final Total Balance (P + I)',
+            heroValue: finalBalance,
+            heroBadge:
+              P > 0
+                ? (((finalBalance - P) / P >= 0 ? '+' : '') + (((finalBalance - P) / P) * 100).toFixed(2) + '% vs P')
+                : '',
+            rightLabel: 'Annualized Rate',
+            rightValue: (annualRate * 100).toFixed(2) + '%',
+            rightSub: ratePct + '% per ' + s.ratePeriod.replace('ly', ''),
+            kpis: kpis,
+            formulaText:
+              'I = ' + formatMoney(P) + ' × ' + ratePct + '% × ' + periods.toFixed(2) + ' ' + periodLabelUnit,
+            formulaMeta: 'A = P + I' + (contribType !== 'none' ? ' + Net Flows' : ''),
+            notice: depleted
+              ? 'Withdrawals exceeded available balance during the simulation.'
+              : steps === 0
+                ? 'Set duration above 0 to calculate simple interest.'
+                : '',
+            hasCashWithdrawn: false,
+            hasContrib: contribType !== 'none',
+            contribHeader: contribType === 'withdrawal' ? 'Withdrawals' : 'Deposits',
+            startValue: P,
+            startLabel: 'Start',
+            views: ['monthly', 'yearly'],
+            rowsByView: {
+              monthly: monthlyRows,
+              yearly: Array.from(yearlyMap.values()),
+            },
+            chartRows: steps <= 36 ? monthlyRows : Array.from(yearlyMap.values()),
+          };
+        }
+
+        // -------------------------------------------------------------------
+        // Mode 3 Engine: Daily Compound
+        // -------------------------------------------------------------------
+        function simulateDaily() {
+          const s = state.daily;
+          const P = Math.max(0, Number(s.principal) || 0);
+          const ratePct = Math.max(0, Number(s.rate) || 0);
+          const r = ratePct / 100;
+          const years = Math.max(0, Math.min(100, Math.floor(Number(s.years) || 0)));
+          const months = Math.max(0, Math.min(1199, Math.floor(Number(s.months) || 0)));
+          const days = Math.max(0, Math.min(36500, Math.floor(Number(s.days) || 0)));
+
+          const startDate = parseLocalDate(s.startDate);
+          const endDate = addYearsMonthsDays(startDate, years, months, days);
+
+          const activeDaysPerWeek = s.includeAllDays ? 7 : 5;
+          const activeDaysPerYear = s.includeAllDays ? 365 : (365 * 5) / 7;
+          const activeDaysPerMonth = activeDaysPerYear / 12;
+
+          let dailyRate = 0;
+          if (r > 0) {
+            if (s.ratePeriod === 'daily') dailyRate = r;
+            else if (s.ratePeriod === 'weekly') dailyRate = Math.pow(1 + r, 1 / activeDaysPerWeek) - 1;
+            else if (s.ratePeriod === 'monthly') dailyRate = Math.pow(1 + r, 1 / activeDaysPerMonth) - 1;
+            else dailyRate = Math.pow(1 + r, 1 / activeDaysPerYear) - 1;
+          }
+
+          document.getElementById('dc-effective-rate-note').textContent =
+            'Effective daily rate: ' + (dailyRate * 100).toFixed(6) + '%';
+
+          const reinvestRatio = Math.max(0, Math.min(1, s.reinvestRate / 100));
+          const contribType = s.contribType;
+          const contribAmt = contribType === 'none' ? 0 : Math.max(0, Number(s.contribAmount) || 0);
+
+          let balance = P;
+          let netCapital = P;
+          let totalInterest = 0;
+          let totalReinvested = 0;
+          let totalCashWithdrawn = 0;
+          let totalDeposits = 0;
+          let totalWithdrawals = 0;
+          let activeDaysCount = 0;
+          let totalCalendarDays = 0;
+          let depleted = false;
+
+          const dailyRows = [];
+          const monthlyMap = new Map();
+          const yearlyMap = new Map();
+
+          let monthIndex = 1;
+          let nextMonthlyContribDate = addYearsMonthsDays(startDate, 0, monthIndex, 0);
+          const cursor = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+          const MAX_DAYS = 36600;
+
+          while (cursor < endDate && totalCalendarDays < MAX_DAYS) {
+            cursor.setDate(cursor.getDate() + 1);
+            totalCalendarDays++;
+
+            const dow = cursor.getDay();
+            const isWeekend = dow === 0 || dow === 6;
+            const isActiveDay = s.includeAllDays || !isWeekend;
+
+            const startBal = balance;
+            let dayInterest = 0;
+            let dayReinvested = 0;
+            let dayCash = 0;
+            let dayContrib = 0;
+
+            if (isActiveDay) {
+              activeDaysCount++;
+              dayInterest = balance * dailyRate;
+              dayReinvested = dayInterest * reinvestRatio;
+              dayCash = dayInterest - dayReinvested;
+
+              balance += dayReinvested;
+              totalInterest += dayInterest;
+              totalReinvested += dayReinvested;
+              totalCashWithdrawn += dayCash;
+            }
+
+            let doContrib = false;
+            if (contribType !== 'none' && contribAmt > 0) {
+              if (s.contribFreq === 'daily' && isActiveDay) {
+                doContrib = true;
+              } else if (
+                s.contribFreq === 'monthly' &&
+                cursor.getFullYear() === nextMonthlyContribDate.getFullYear() &&
+                cursor.getMonth() === nextMonthlyContribDate.getMonth() &&
+                cursor.getDate() === nextMonthlyContribDate.getDate()
+              ) {
+                doContrib = true;
+                monthIndex++;
+                nextMonthlyContribDate = addYearsMonthsDays(startDate, 0, monthIndex, 0);
+              }
+            }
+
+            if (doContrib) {
+              if (contribType === 'deposit') {
+                balance += contribAmt;
+                netCapital += contribAmt;
+                totalDeposits += contribAmt;
+                dayContrib = contribAmt;
+              } else {
+                const actual = Math.min(balance, contribAmt);
+                if (actual < contribAmt - 0.0001) depleted = true;
+                balance -= actual;
+                netCapital -= actual;
+                totalWithdrawals += actual;
+                dayContrib = -actual;
+              }
+            }
+
+            const dateLabel = DATE_FMT.format(cursor);
+            dailyRows.push({
+              periodLabel: isActiveDay ? dateLabel : dateLabel + ' (Weekend)',
+              startBalance: startBal,
+              interest: dayInterest,
+              reinvested: dayReinvested,
+              cashWithdrawn: dayCash,
+              contribution: dayContrib,
+              endBalance: balance,
+              netCapital: netCapital,
+              cumulativeCashWithdrawn: totalCashWithdrawn,
+              isWeekendSkipped: !isActiveDay,
+            });
+
+            const monthKey = cursor.getFullYear() + '-' + String(cursor.getMonth() + 1).padStart(2, '0');
+            if (!monthlyMap.has(monthKey)) {
+              monthlyMap.set(monthKey, {
+                periodLabel: MONTH_FMT.format(cursor),
+                startBalance: startBal,
+                interest: 0,
+                reinvested: 0,
+                cashWithdrawn: 0,
+                contribution: 0,
+                endBalance: balance,
+                netCapital: netCapital,
+                cumulativeCashWithdrawn: totalCashWithdrawn,
+              });
+            }
+            const mAgg = monthlyMap.get(monthKey);
+            mAgg.interest += dayInterest;
+            mAgg.reinvested += dayReinvested;
+            mAgg.cashWithdrawn += dayCash;
+            mAgg.contribution += dayContrib;
+            mAgg.endBalance = balance;
+            mAgg.netCapital = netCapital;
+            mAgg.cumulativeCashWithdrawn = totalCashWithdrawn;
+
+            const yearKey = String(cursor.getFullYear());
+            if (!yearlyMap.has(yearKey)) {
+              yearlyMap.set(yearKey, {
+                periodLabel: yearKey,
+                startBalance: startBal,
+                interest: 0,
+                reinvested: 0,
+                cashWithdrawn: 0,
+                contribution: 0,
+                endBalance: balance,
+                netCapital: netCapital,
+                cumulativeCashWithdrawn: totalCashWithdrawn,
+              });
+            }
+            const yAgg = yearlyMap.get(yearKey);
+            yAgg.interest += dayInterest;
+            yAgg.reinvested += dayReinvested;
+            yAgg.cashWithdrawn += dayCash;
+            yAgg.contribution += dayContrib;
+            yAgg.endBalance = balance;
+            yAgg.netCapital = netCapital;
+            yAgg.cumulativeCashWithdrawn = totalCashWithdrawn;
+          }
+
+          const monthlyRows = Array.from(monthlyMap.values());
+          const yearlyRows = Array.from(yearlyMap.values());
+
+          const kpis = [
+            {
+              label: 'Total Interest Earned',
+              value: formatMoney(totalInterest),
+              sub:
+                s.reinvestRate < 100
+                  ? formatMoney(totalReinvested) + ' reinvested (' + s.reinvestRate + '%)'
+                  : '100% reinvested daily',
+              accent: true,
+            },
+            s.reinvestRate < 100
+              ? {
+                  label: 'Total Cash Withdrawn',
+                  value: formatMoney(totalCashWithdrawn),
+                  sub: (100 - s.reinvestRate) + '% daily payout',
+                }
+              : {
+                  label: 'Effective Daily Rate',
+                  value: (dailyRate * 100).toFixed(5) + '%',
+                  sub: s.includeAllDays ? '365-day basis' : 'Weekdays only (5/7)',
+                },
+            contribType !== 'none'
+              ? {
+                  label: contribType === 'deposit' ? 'Total Deposits' : 'Total Withdrawals',
+                  value: formatMoney(contribType === 'deposit' ? totalDeposits : totalWithdrawals),
+                  sub: s.contribFreq + ' schedule',
+                }
+              : {
+                  label: 'Active Compounding Days',
+                  value: activeDaysCount.toLocaleString('en-US'),
+                  sub: 'of ' + totalCalendarDays.toLocaleString('en-US') + ' calendar days',
+                },
+            {
+              label: 'Initial Principal',
+              value: formatMoney(P),
+              sub: 'Start: ' + DATE_FMT.format(startDate),
+            },
+          ];
+
+          let chartSource = monthlyRows;
+          if (totalCalendarDays <= 90) chartSource = dailyRows;
+          else if (monthlyRows.length > 180) chartSource = yearlyRows;
+
+          return {
+            mode: 'daily',
+            heroLabel: 'Projected Future Value',
+            heroValue: balance,
+            heroBadge:
+              P > 0 ? (((balance - P) / P >= 0 ? '+' : '') + (((balance - P) / P) * 100).toFixed(2) + '% vs P') : '',
+            rightLabel: 'Projection End Date',
+            rightValue: DATE_FMT.format(endDate),
+            rightSub: activeDaysCount + ' active · ' + totalCalendarDays + ' total days',
+            kpis: kpis,
+            formulaText:
+              'Daily Rate = ' +
+              (dailyRate * 100).toFixed(5) +
+              '% · Reinvest = ' +
+              s.reinvestRate +
+              '%',
+            formulaMeta: s.includeAllDays ? 'All 7 days/week' : 'Mon–Fri (Weekdays only)',
+            notice: depleted
+              ? 'Balance reached zero early because withdrawals exceeded available funds.'
+              : totalCalendarDays === 0
+                ? 'Set duration above 0 days to run the daily simulation.'
+                : '',
+            hasCashWithdrawn: s.reinvestRate < 100,
+            hasContrib: contribType !== 'none',
+            contribHeader: contribType === 'withdrawal' ? 'Withdrawals' : 'Deposits',
+            startValue: P,
+            startLabel: DATE_FMT.format(startDate),
+            views: ['daily', 'monthly', 'yearly'],
+            rowsByView: {
+              daily: dailyRows,
+              monthly: monthlyRows,
+              yearly: yearlyRows,
+            },
+            chartRows: chartSource,
+          };
+        }
+
+        // -------------------------------------------------------------------
+        // Mode 4 Engine: Forex Compounding Simulator
+        // -------------------------------------------------------------------
+        function simulateForex() {
+          const s = state.forex;
+          const P = Math.max(0, Number(s.balance) || 0);
+          const gainPct = Math.max(0, Number(s.gainPercent) || 0);
+          const r = gainPct / 100;
+          const count = Math.max(1, Math.min(2000, Math.floor(Number(s.count) || 1)));
+          const reinvestRatio = Math.max(0, Math.min(1, s.reinvestRate / 100));
+          const unit = s.periodType || 'Trade';
+
+          let balance = P;
+          let totalProfit = 0;
+          let totalReinvested = 0;
+          let totalWithdrawn = 0;
+          let firstGain = 0;
+          let lastGain = 0;
+
+          const rows = [];
+          for (let i = 1; i <= count; i++) {
+            const startBal = balance;
+            const profit = startBal * r;
+            const reinvested = profit * reinvestRatio;
+            const withdrawn = profit - reinvested;
+
+            if (i === 1) firstGain = profit;
+            lastGain = profit;
+
+            balance += reinvested;
+            totalProfit += profit;
+            totalReinvested += reinvested;
+            totalWithdrawn += withdrawn;
+
+            const cumReturnPct = P > 0 ? ((balance - P) / P) * 100 : 0;
+
+            rows.push({
+              periodLabel: unit + ' #' + i,
+              startBalance: startBal,
+              interest: profit,
+              reinvested: reinvested,
+              cashWithdrawn: withdrawn,
+              contribution: 0,
+              endBalance: balance,
+              netCapital: P,
+              cumulativeCashWithdrawn: totalWithdrawn,
+              cumReturnPct: cumReturnPct,
+            });
+          }
+
+          const equityReturnPct = P > 0 ? ((balance - P) / P) * 100 : 0;
+          const totalWealthReturnPct = P > 0 ? ((balance + totalWithdrawn - P) / P) * 100 : 0;
+          const effectiveCompoundMultiplier = P > 0 ? balance / P : 1;
+
+          const kpis = [
+            {
+              label: 'Total Net Profit',
+              value: formatMoney(totalProfit),
+              sub:
+                s.reinvestRate < 100
+                  ? formatMoney(totalReinvested) + ' reinvested (' + s.reinvestRate + '%)'
+                  : '100% compounded in equity',
+              accent: true,
+            },
+            {
+              label: 'Cumulative Equity Return',
+              value: '+' + equityReturnPct.toFixed(2) + '%',
+              sub: effectiveCompoundMultiplier.toFixed(2) + '× starting balance',
+            },
+            s.reinvestRate < 100
+              ? {
+                  label: 'Total Profit Withdrawn',
+                  value: formatMoney(totalWithdrawn),
+                  sub: 'Total ROI incl. payout: +' + totalWealthReturnPct.toFixed(1) + '%',
+                }
+              : {
+                  label: 'Profit Growth (' + unit + ' #1 → #' + count + ')',
+                  value: formatMoney(lastGain),
+                  sub: 'First ' + unit.toLowerCase() + ': ' + formatMoney(firstGain),
+                },
+            {
+              label: 'Starting Account',
+              value: formatMoney(P),
+              sub: count + ' × ' + gainPct + '% per ' + unit.toLowerCase(),
+            },
+          ];
+
+          return {
+            mode: 'forex',
+            heroLabel: 'Projected Ending Equity',
+            heroValue: balance,
+            heroBadge: '+' + equityReturnPct.toFixed(2) + '% equity gain',
+            rightLabel: 'Total Return (incl. Withdrawn)',
+            rightValue: '+' + totalWealthReturnPct.toFixed(2) + '%',
+            rightSub: formatMoney(balance + totalWithdrawn) + ' total wealth',
+            kpis: kpis,
+            formulaText:
+              'Eq_k = Eq_(k-1) × (1 + ' +
+              gainPct +
+              '% × ' +
+              s.reinvestRate +
+              '%)',
+            formulaMeta: count + ' ' + unit.toLowerCase() + 's · ' + effectiveCompoundMultiplier.toFixed(2) + '× growth',
+            notice: '',
+            hasCashWithdrawn: s.reinvestRate < 100,
+            hasContrib: false,
+            isForex: true,
+            startValue: P,
+            startLabel: 'Start',
+            views: ['per-unit'],
+            rowsByView: {
+              'per-unit': rows,
+            },
+            chartRows: rows,
+          };
+        }
+
+        // -------------------------------------------------------------------
+        // UI Rendering
+        // -------------------------------------------------------------------
+        function syncControlVisuals() {
+          // Mode tabs
+          document.querySelectorAll('.mode-tab-btn').forEach(function (btn) {
+            const active = btn.dataset.mode === activeMode;
+            btn.classList.toggle('bg-white', active);
+            btn.classList.toggle('text-slate-900', active);
+            btn.classList.toggle('shadow-sm', active);
+            btn.classList.toggle('text-slate-600', !active);
+            btn.classList.toggle('hover:text-slate-900', !active);
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+
+          // Show active panel
+          document.querySelectorAll('.mode-panel').forEach(function (panel) {
+            panel.classList.toggle('hidden', panel.id !== 'panel-' + activeMode);
+          });
+
+          // Heading & subheading
+          document.getElementById('mode-heading').textContent = MODE_META[activeMode].title;
+          document.getElementById('mode-subheading').textContent = MODE_META[activeMode].subtitle;
+
+          // Currency buttons & prefixes
+          document.querySelectorAll('.currency-btn').forEach(function (btn) {
+            const active = btn.dataset.currency === activeCurrency;
+            btn.classList.toggle('bg-white', active);
+            btn.classList.toggle('text-slate-900', active);
+            btn.classList.toggle('shadow-sm', active);
+            btn.classList.toggle('text-slate-600', !active);
+            btn.classList.toggle('hover:text-slate-900', !active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          document.querySelectorAll('.currency-prefix').forEach(function (span) {
+            span.textContent = activeCurrency;
+          });
+          document.querySelectorAll('.money-input').forEach(function (inp) {
+            inp.classList.remove('pl-9');
+            if (activeCurrency === 'Rp') {
+              inp.classList.remove('pl-8');
+              inp.classList.add('pl-11');
+            } else {
+              inp.classList.remove('pl-11');
+              inp.classList.add('pl-8');
+            }
+          });
+
+          // Compound Interest toggles
+          document.querySelectorAll('.ci-contrib-btn').forEach(function (btn) {
+            const active = btn.dataset.ciContrib === state.compound.contribType;
+            btn.classList.toggle('bg-white', active);
+            btn.classList.toggle('text-slate-900', active);
+            btn.classList.toggle('shadow-sm', active);
+            btn.classList.toggle('text-slate-600', !active);
+          });
+          const ciDetails = document.getElementById('ci-contrib-details');
+          ciDetails.classList.toggle('hidden', state.compound.contribType === 'none');
+          document.getElementById('ci-contrib-label').textContent =
+            state.compound.contribType === 'withdrawal' ? 'Withdrawal' : 'Deposit';
+          const stepWrap = document.getElementById('ci-stepup-value-wrap');
+          stepWrap.classList.toggle('hidden', state.compound.stepUpType === 'none');
+          document.getElementById('ci-stepup-unit').textContent =
+            state.compound.stepUpType === 'percent' ? 'Rate (%)' : 'Amount (' + activeCurrency + ')';
+
+          // Simple Interest toggles
+          document.querySelectorAll('.si-contrib-btn').forEach(function (btn) {
+            const active = btn.dataset.siContrib === state.simple.contribType;
+            btn.classList.toggle('bg-white', active);
+            btn.classList.toggle('text-slate-900', active);
+            btn.classList.toggle('shadow-sm', active);
+            btn.classList.toggle('text-slate-600', !active);
+          });
+          document.getElementById('si-contrib-details').classList.toggle('hidden', state.simple.contribType === 'none');
+          document.getElementById('si-contrib-label').textContent =
+            state.simple.contribType === 'withdrawal' ? 'Withdrawal' : 'Deposit';
+
+          // Daily Compound toggles
+          document.querySelectorAll('.dc-days-btn').forEach(function (btn) {
+            const active = (btn.dataset.dcDays === 'true') === state.daily.includeAllDays;
+            btn.classList.toggle('bg-white', active);
+            btn.classList.toggle('text-slate-900', active);
+            btn.classList.toggle('shadow-sm', active);
+            btn.classList.toggle('text-slate-600', !active);
+          });
+          document.getElementById('dc-schedule-note').textContent = state.daily.includeAllDays
+            ? 'Compounds every calendar day including Saturday and Sunday.'
+            : 'Excludes Saturday and Sunday; interest compounds on weekdays only.';
+          document.getElementById('dc-cash-out-note').textContent =
+            (100 - state.daily.reinvestRate) + '% withdrawn';
+
+          document.querySelectorAll('.dc-contrib-btn').forEach(function (btn) {
+            const active = btn.dataset.dcContrib === state.daily.contribType;
+            btn.classList.toggle('bg-white', active);
+            btn.classList.toggle('text-slate-900', active);
+            btn.classList.toggle('shadow-sm', active);
+            btn.classList.toggle('text-slate-600', !active);
+          });
+          document.getElementById('dc-contrib-details').classList.toggle('hidden', state.daily.contribType === 'none');
+          document.getElementById('dc-contrib-label').textContent =
+            state.daily.contribType === 'withdrawal' ? 'Withdrawal' : 'Deposit';
+
+          // Forex labels
+          document.getElementById('fx-count-unit-label').textContent = state.forex.periodType + 's';
+          document.getElementById('fx-withdraw-note').textContent =
+            (100 - state.forex.reinvestRate) + '% withdrawn';
+        }
+
+        function renderSummary(res) {
+          document.getElementById('res-hero-label').textContent = res.heroLabel;
+          document.getElementById('res-hero-value').textContent = formatMoney(res.heroValue);
+          const heroBadgeEl = document.getElementById('res-hero-badge');
+          heroBadgeEl.textContent = res.heroBadge;
+          heroBadgeEl.className =
+            'text-sm font-mono tabular-nums font-medium ' +
+            (res.heroBadge && res.heroBadge.startsWith('-') ? 'text-red-600' : 'text-brand-700');
+          document.getElementById('res-right-label').textContent = res.rightLabel;
+          document.getElementById('res-right-value').textContent = res.rightValue;
+          document.getElementById('res-right-sub').textContent = res.rightSub;
+          document.getElementById('formula-display').textContent = res.formulaText;
+          document.getElementById('formula-meta').textContent = res.formulaMeta;
+
+          const kpiGrid = document.getElementById('kpi-grid');
+          kpiGrid.innerHTML = '';
+          res.kpis.forEach(function (kpi) {
+            const div = document.createElement('div');
+            const pLabel = document.createElement('p');
+            pLabel.className = 'text-xs font-medium text-slate-500';
+            pLabel.textContent = kpi.label;
+
+            const pVal = document.createElement('p');
+            pVal.className =
+              'mt-1 text-lg sm:text-xl font-semibold font-mono tabular-nums ' +
+              (kpi.accent ? 'text-brand-700' : 'text-slate-900');
+            pVal.textContent = kpi.value;
+
+            const pSub = document.createElement('p');
+            pSub.className = 'mt-0.5 text-xs text-slate-500 font-mono tabular-nums';
+            pSub.textContent = kpi.sub;
+
+            div.appendChild(pLabel);
+            div.appendChild(pVal);
+            div.appendChild(pSub);
+            kpiGrid.appendChild(div);
+          });
+
+          const noticeEl = document.getElementById('calc-notice');
+          if (res.notice) {
+            noticeEl.textContent = res.notice;
+            noticeEl.classList.remove('hidden');
+          } else {
+            noticeEl.classList.add('hidden');
+          }
+        }
+
+        function downsample(rows, maxPoints) {
+          if (rows.length <= maxPoints) return rows;
+          const out = [];
+          const step = (rows.length - 1) / (maxPoints - 1);
+          for (let i = 0; i < maxPoints - 1; i++) {
+            out.push(rows[Math.round(i * step)]);
+          }
+          out.push(rows[rows.length - 1]);
+          return out;
+        }
+
+        function renderChart(res) {
+          if (typeof Chart === 'undefined') return;
+
+          const legendWithdrawn = document.getElementById('legend-withdrawn-wrap');
+          legendWithdrawn.classList.toggle('hidden', !res.hasCashWithdrawn);
+          document.getElementById('legend-baseline').textContent =
+            res.mode === 'forex' ? 'Starting Balance' : 'Net Capital';
+
+          const sampled = downsample(res.chartRows, 180);
+          const labels = [res.startLabel];
+          const balanceData = [res.startValue];
+          const capitalData = [res.startValue];
+          const withdrawnData = [0];
+
+          for (let i = 0; i < sampled.length; i++) {
+            labels.push(sampled[i].periodLabel);
+            balanceData.push(Number(sampled[i].endBalance.toFixed(2)));
+            capitalData.push(Number(Math.max(0, sampled[i].netCapital).toFixed(2)));
+            withdrawnData.push(Number((sampled[i].cumulativeCashWithdrawn || 0).toFixed(2)));
+          }
+
+          const datasets = [
+            {
+              label: 'Balance',
+              data: balanceData,
+              borderColor: '#047857',
+              backgroundColor: 'rgba(4, 120, 87, 0.08)',
+              borderWidth: 2,
+              fill: true,
+              tension: res.mode === 'simple' ? 0 : 0.2,
+              pointRadius: labels.length <= 24 ? 3 : 0,
+              pointHoverRadius: 5,
+            },
+            {
+              label: res.mode === 'forex' ? 'Starting Balance' : 'Net Capital',
+              data: capitalData,
+              borderColor: '#94a3b8',
+              backgroundColor: 'transparent',
+              borderWidth: 1.5,
+              borderDash: [5, 4],
+              fill: false,
+              tension: 0,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+            },
+          ];
+
+          if (res.hasCashWithdrawn) {
+            datasets.push({
+              label: 'Cumulative Withdrawn',
+              data: withdrawnData,
+              borderColor: '#d97706',
+              backgroundColor: 'transparent',
+              borderWidth: 1.75,
+              fill: false,
+              tension: 0.2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+            });
+          }
+
+          if (growthChart) {
+            growthChart.data.labels = labels;
+            growthChart.data.datasets = datasets;
+            growthChart.update('none');
+            return;
+          }
+
+          const ctx = document.getElementById('growth-chart').getContext('2d');
+          growthChart = new Chart(ctx, {
+            type: 'line',
+            data: { labels: labels, datasets: datasets },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  backgroundColor: '#0f172a',
+                  titleColor: '#f8fafc',
+                  bodyColor: '#e2e8f0',
+                  padding: 10,
+                  cornerRadius: 8,
+                  titleFont: { family: '"Plus Jakarta Sans", sans-serif', size: 12, weight: '600' },
+                  bodyFont: { family: '"IBM Plex Mono", monospace', size: 12 },
+                  callbacks: {
+                    label: function (context) {
+                      return context.dataset.label + ': ' + formatMoney(context.parsed.y);
+                    },
+                  },
+                },
+              },
+              scales: {
+                x: {
+                  grid: { display: false },
+                  ticks: {
+                    maxTicksLimit: 8,
+                    color: '#64748b',
+                    font: { family: '"Plus Jakarta Sans", sans-serif', size: 11 },
+                  },
+                },
+                y: {
+                  beginAtZero: true,
+                  border: { display: false },
+                  grid: { color: '#f1f5f9' },
+                  ticks: {
+                    color: '#64748b',
+                    font: { family: '"IBM Plex Mono", monospace', size: 11 },
+                    callback: function (value) {
+                      return formatMoney(Number(value));
+                    },
+                  },
+                },
+              },
+            },
+          });
+        }
+
+        function renderTable(res) {
+          // Manage granularity toggle visibility per mode
+          const viewToggle = document.getElementById('table-view-toggle');
+          if (res.views.length <= 1) {
+            viewToggle.classList.add('hidden');
+            tableView = res.views[0];
+          } else {
+            viewToggle.classList.remove('hidden');
+            if (!res.views.includes(tableView)) {
+              tableView = res.views[res.views.length - 1];
+            }
+            document.querySelectorAll('.view-btn').forEach(function (btn) {
+              const allowed = res.views.includes(btn.dataset.view);
+              btn.classList.toggle('hidden', !allowed);
+              const active = btn.dataset.view === tableView;
+              btn.classList.toggle('bg-white', active);
+              btn.classList.toggle('text-slate-900', active);
+              btn.classList.toggle('shadow-sm', active);
+              btn.classList.toggle('text-slate-600', !active);
+            });
+          }
+
+          const rows = res.rowsByView[tableView] || [];
+          document.getElementById('table-row-count').textContent =
+            rows.length.toLocaleString('en-US') + ' ' + (rows.length === 1 ? 'period' : 'periods');
+
+          // Build Table Header
+          const thead = document.getElementById('breakdown-thead');
+          let headerCols = ['Period', 'Start Balance', res.isForex ? 'Profit' : 'Interest'];
+          if (res.mode === 'daily' || res.isForex) headerCols.push('Reinvested');
+          if (res.hasCashWithdrawn) headerCols.push('Withdrawn');
+          if (res.hasContrib) headerCols.push(res.contribHeader);
+          headerCols.push('End Balance');
+          if (res.isForex) headerCols.push('Cum. Return');
+
+          thead.innerHTML =
+            '<tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">' +
+            headerCols
+              .map(function (h, idx) {
+                return (
+                  '<th class="py-3 px-4 whitespace-nowrap ' +
+                  (idx === 0 ? 'text-left' : 'text-right') +
+                  '">' +
+                  h +
+                  '</th>'
+                );
+              })
+              .join('') +
+            '</tr>';
+
+          const tbody = document.getElementById('breakdown-tbody');
+          const emptyState = document.getElementById('table-empty-state');
+          const pagination = document.getElementById('table-pagination');
+
+          if (rows.length === 0) {
+            tbody.innerHTML = '';
+            emptyState.classList.remove('hidden');
+            pagination.classList.add('hidden');
+            return;
+          }
+
+          emptyState.classList.add('hidden');
+
+          const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+          if (currentPage > totalPages) currentPage = totalPages;
+          const startIdx = (currentPage - 1) * PAGE_SIZE;
+          const endIdx = Math.min(rows.length, startIdx + PAGE_SIZE);
+          const pageRows = rows.slice(startIdx, endIdx);
+
+          const frag = document.createDocumentFragment();
+          pageRows.forEach(function (r) {
+            const tr = document.createElement('tr');
+            tr.className = r.isWeekendSkipped
+              ? 'bg-slate-50/70 text-slate-400'
+              : 'hover:bg-slate-50/80 transition-colors';
+
+            function addCell(text, cls) {
+              const td = document.createElement('td');
+              td.className = 'py-2.5 px-4 whitespace-nowrap ' + (cls || 'text-right');
+              td.textContent = text;
+              tr.appendChild(td);
+            }
+
+            addCell(
+              r.periodLabel,
+              'text-left font-sans ' + (r.isWeekendSkipped ? 'text-slate-400' : 'text-slate-900')
+            );
+            addCell(formatMoney(r.startBalance));
+            addCell(formatMoney(r.interest), 'text-right ' + (r.interest > 0 ? 'text-brand-700 font-medium' : ''));
+            if (res.mode === 'daily' || res.isForex) {
+              addCell(formatMoney(r.reinvested || 0));
+            }
+            if (res.hasCashWithdrawn) {
+              addCell(formatMoney(r.cashWithdrawn || 0), 'text-right text-amber-700');
+            }
+            if (res.hasContrib) {
+              const cCls =
+                r.contribution > 0 ? 'text-brand-700' : r.contribution < 0 ? 'text-red-600' : '';
+              addCell(formatSignedMoney(r.contribution), 'text-right ' + cCls);
+            }
+            addCell(formatMoney(r.endBalance), 'text-right font-semibold text-slate-900');
+            if (res.isForex) {
+              addCell('+' + r.cumReturnPct.toFixed(2) + '%', 'text-right text-brand-700');
+            }
+
+            frag.appendChild(tr);
+          });
+
+          tbody.innerHTML = '';
+          tbody.appendChild(frag);
+
+          if (rows.length > PAGE_SIZE) {
+            pagination.classList.remove('hidden');
+            document.getElementById('pagination-info').textContent =
+              'Showing ' +
+              (startIdx + 1).toLocaleString('en-US') +
+              '–' +
+              endIdx.toLocaleString('en-US') +
+              ' of ' +
+              rows.length.toLocaleString('en-US');
+            document.getElementById('btn-prev-page').disabled = currentPage <= 1;
+            document.getElementById('btn-next-page').disabled = currentPage >= totalPages;
+          } else {
+            pagination.classList.add('hidden');
+          }
+        }
+
+        function computeActiveMode() {
+          if (activeMode === 'compound') return simulateCompound();
+          if (activeMode === 'simple') return simulateSimple();
+          if (activeMode === 'daily') return simulateDaily();
+          return simulateForex();
+        }
+
+        function updateAll(resetPage) {
+          if (resetPage) currentPage = 1;
+          syncControlVisuals();
+          lastResult = computeActiveMode();
+          renderSummary(lastResult);
+          renderChart(lastResult);
+          renderTable(lastResult);
+        }
+
+        // -------------------------------------------------------------------
+        // CSV Export
+        // -------------------------------------------------------------------
+        function escapeCsv(val) {
+          const s = String(val);
+          return s.includes(',') || s.includes('"') || s.includes('\n')
+            ? '"' + s.replace(/"/g, '""') + '"'
+            : s;
+        }
+
+        function exportCsv() {
+          if (!lastResult) return;
+          const rows = lastResult.rowsByView[tableView] || [];
+          if (rows.length === 0) return;
+
+          const headers = ['Period', 'Currency', 'Start Balance', lastResult.isForex ? 'Profit' : 'Interest'];
+          if (lastResult.mode === 'daily' || lastResult.isForex) headers.push('Reinvested');
+          if (lastResult.hasCashWithdrawn) headers.push('Withdrawn');
+          if (lastResult.hasContrib) headers.push(lastResult.contribHeader);
+          headers.push('End Balance');
+          if (lastResult.isForex) headers.push('Cumulative Return (%)');
+
+          const lines = [headers.map(escapeCsv).join(',')];
+          rows.forEach(function (r) {
+            const cols = [r.periodLabel, activeCurrency, r.startBalance.toFixed(2), r.interest.toFixed(2)];
+            if (lastResult.mode === 'daily' || lastResult.isForex) cols.push((r.reinvested || 0).toFixed(2));
+            if (lastResult.hasCashWithdrawn) cols.push((r.cashWithdrawn || 0).toFixed(2));
+            if (lastResult.hasContrib) cols.push((r.contribution || 0).toFixed(2));
+            cols.push(r.endBalance.toFixed(2));
+            if (lastResult.isForex) cols.push(r.cumReturnPct.toFixed(2));
+            lines.push(cols.map(escapeCsv).join(','));
+          });
+
+          const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = activeMode + '-calculator-' + tableView + '.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }
+
+        // -------------------------------------------------------------------
+        // Sync Inputs <-> State & Event Bindings
+        // -------------------------------------------------------------------
+        function applyInputsFromState() {
+          // Compound
+          document.getElementById('ci-principal').value = state.compound.principal;
+          document.getElementById('ci-rate').value = state.compound.rate;
+          document.getElementById('ci-compounding').value = String(state.compound.n);
+          document.getElementById('ci-years').value = state.compound.years;
+          document.getElementById('ci-months').value = state.compound.months;
+          document.getElementById('ci-contrib-amount').value = state.compound.contribAmount;
+          document.getElementById('ci-contrib-freq').value = state.compound.contribFreq;
+          document.getElementById('ci-contrib-timing').value = state.compound.contribTiming;
+          document.getElementById('ci-stepup-type').value = state.compound.stepUpType;
+          document.getElementById('ci-stepup-value').value = state.compound.stepUpValue;
+
+          // Simple
+          document.getElementById('si-principal').value = state.simple.principal;
+          document.getElementById('si-rate').value = state.simple.rate;
+          document.getElementById('si-rate-period').value = state.simple.ratePeriod;
+          document.getElementById('si-years').value = state.simple.years;
+          document.getElementById('si-months').value = state.simple.months;
+          document.getElementById('si-days').value = state.simple.days;
+          document.getElementById('si-contrib-amount').value = state.simple.contribAmount;
+          document.getElementById('si-contrib-freq').value = state.simple.contribFreq;
+
+          // Daily
+          document.getElementById('dc-principal').value = state.daily.principal;
+          document.getElementById('dc-rate').value = state.daily.rate;
+          document.getElementById('dc-rate-period').value = state.daily.ratePeriod;
+          document.getElementById('dc-years').value = state.daily.years;
+          document.getElementById('dc-months').value = state.daily.months;
+          document.getElementById('dc-days').value = state.daily.days;
+          document.getElementById('dc-start-date').value = state.daily.startDate;
+          document.getElementById('dc-reinvest').value = String(state.daily.reinvestRate);
+          document.getElementById('dc-contrib-amount').value = state.daily.contribAmount;
+          document.getElementById('dc-contrib-freq').value = state.daily.contribFreq;
+
+          // Forex
+          document.getElementById('fx-balance').value = state.forex.balance;
+          document.getElementById('fx-gain').value = state.forex.gainPercent;
+          document.getElementById('fx-period-type').value = state.forex.periodType;
+          document.getElementById('fx-count').value = state.forex.count;
+          document.getElementById('fx-reinvest').value = String(state.forex.reinvestRate);
+        }
+
+        function bindEvents() {
+          // Mode switcher
+          document.querySelectorAll('.mode-tab-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              activeMode = btn.dataset.mode;
+              tableView = MODE_META[activeMode].defaultView;
+              updateAll(true);
+            });
+          });
+
+          // Currency selector
+          document.querySelectorAll('.currency-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              activeCurrency = btn.dataset.currency;
+              updateAll(false);
+            });
+          });
+
+          // Compound Interest bindings
+          function bindInput(id, targetObj, key, isNum, resetPage) {
+            document.getElementById(id).addEventListener('input', function (e) {
+              targetObj[key] = isNum ? e.target.value : e.target.value;
+              updateAll(!!resetPage);
+            });
+          }
+          function bindSelect(id, targetObj, key, asNum, resetPage) {
+            document.getElementById(id).addEventListener('change', function (e) {
+              targetObj[key] = asNum ? Number(e.target.value) : e.target.value;
+              updateAll(!!resetPage);
+            });
+          }
+
+          bindInput('ci-principal', state.compound, 'principal', true, false);
+          bindInput('ci-rate', state.compound, 'rate', true, false);
+          bindSelect('ci-compounding', state.compound, 'n', true, false);
+          bindInput('ci-years', state.compound, 'years', true, true);
+          bindInput('ci-months', state.compound, 'months', true, true);
+          bindInput('ci-contrib-amount', state.compound, 'contribAmount', true, false);
+          bindSelect('ci-contrib-freq', state.compound, 'contribFreq', false, false);
+          bindSelect('ci-contrib-timing', state.compound, 'contribTiming', false, false);
+          bindSelect('ci-stepup-type', state.compound, 'stepUpType', false, false);
+          bindInput('ci-stepup-value', state.compound, 'stepUpValue', true, false);
+
+          document.querySelectorAll('.ci-contrib-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              state.compound.contribType = btn.dataset.ciContrib;
+              updateAll(false);
+            });
+          });
+
+          // Simple Interest bindings
+          bindInput('si-principal', state.simple, 'principal', true, false);
+          bindInput('si-rate', state.simple, 'rate', true, false);
+          bindSelect('si-rate-period', state.simple, 'ratePeriod', false, false);
+          bindInput('si-years', state.simple, 'years', true, true);
+          bindInput('si-months', state.simple, 'months', true, true);
+          bindInput('si-days', state.simple, 'days', true, true);
+          bindInput('si-contrib-amount', state.simple, 'contribAmount', true, false);
+          bindSelect('si-contrib-freq', state.simple, 'contribFreq', false, false);
+
+          document.querySelectorAll('.si-contrib-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              state.simple.contribType = btn.dataset.siContrib;
+              updateAll(false);
+            });
+          });
+
+          // Daily Compound bindings
+          bindInput('dc-principal', state.daily, 'principal', true, false);
+          bindInput('dc-rate', state.daily, 'rate', true, false);
+          bindSelect('dc-rate-period', state.daily, 'ratePeriod', false, false);
+          bindInput('dc-years', state.daily, 'years', true, true);
+          bindInput('dc-months', state.daily, 'months', true, true);
+          bindInput('dc-days', state.daily, 'days', true, true);
+          document.getElementById('dc-start-date').addEventListener('change', function (e) {
+            state.daily.startDate = e.target.value || getTodayISO();
+            updateAll(true);
+          });
+          document.querySelectorAll('.dc-days-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              state.daily.includeAllDays = btn.dataset.dcDays === 'true';
+              updateAll(false);
+            });
+          });
+          bindSelect('dc-reinvest', state.daily, 'reinvestRate', true, false);
+          document.querySelectorAll('.dc-contrib-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              state.daily.contribType = btn.dataset.dcContrib;
+              updateAll(false);
+            });
+          });
+          bindInput('dc-contrib-amount', state.daily, 'contribAmount', true, false);
+          bindSelect('dc-contrib-freq', state.daily, 'contribFreq', false, false);
+
+          // Forex bindings
+          bindInput('fx-balance', state.forex, 'balance', true, false);
+          bindInput('fx-gain', state.forex, 'gainPercent', true, false);
+          bindSelect('fx-period-type', state.forex, 'periodType', false, false);
+          bindInput('fx-count', state.forex, 'count', true, true);
+          bindSelect('fx-reinvest', state.forex, 'reinvestRate', true, false);
+
+          // Table granularity
+          document.querySelectorAll('.view-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              tableView = btn.dataset.view;
+              currentPage = 1;
+              if (lastResult) renderTable(lastResult);
+            });
+          });
+
+          // Pagination
+          document.getElementById('btn-prev-page').addEventListener('click', function () {
+            if (currentPage > 1) {
+              currentPage--;
+              if (lastResult) renderTable(lastResult);
+            }
+          });
+          document.getElementById('btn-next-page').addEventListener('click', function () {
+            if (!lastResult) return;
+            const totalPages = Math.max(
+              1,
+              Math.ceil((lastResult.rowsByView[tableView] || []).length / PAGE_SIZE)
+            );
+            if (currentPage < totalPages) {
+              currentPage++;
+              renderTable(lastResult);
+            }
+          });
+
+          // CSV Export
+          document.getElementById('btn-export-csv').addEventListener('click', exportCsv);
+
+          // Reset active mode
+          document.getElementById('btn-reset').addEventListener('click', function () {
+            if (activeMode === 'compound') {
+              state.compound = {
+                principal: 10000,
+                rate: 8,
+                n: 12,
+                years: 10,
+                months: 0,
+                contribType: 'none',
+                contribAmount: 200,
+                contribFreq: 'monthly',
+                contribTiming: 'end',
+                stepUpType: 'none',
+                stepUpValue: 5,
+              };
+            } else if (activeMode === 'simple') {
+              state.simple = {
+                principal: 10000,
+                rate: 8,
+                ratePeriod: 'yearly',
+                years: 5,
+                months: 0,
+                days: 0,
+                contribType: 'none',
+                contribAmount: 100,
+                contribFreq: 'monthly',
+              };
+            } else if (activeMode === 'daily') {
+              state.daily = {
+                principal: 10000,
+                rate: 10,
+                ratePeriod: 'yearly',
+                years: 1,
+                months: 0,
+                days: 0,
+                startDate: getTodayISO(),
+                includeAllDays: true,
+                reinvestRate: 100,
+                contribType: 'none',
+                contribAmount: 100,
+                contribFreq: 'monthly',
+              };
+            } else if (activeMode === 'forex') {
+              state.forex = {
+                balance: 1000,
+                gainPercent: 2,
+                periodType: 'Trade',
+                count: 50,
+                reinvestRate: 100,
+              };
+            }
+            applyInputsFromState();
+            updateAll(true);
+          });
+        }
+
+        // -------------------------------------------------------------------
+        // Initialize
+        // -------------------------------------------------------------------
+        applyInputsFromState();
+        bindEvents();
+        updateAll(true);
+      })();
+    </script>
+  </body>
+</html>

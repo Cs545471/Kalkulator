@@ -1,0 +1,6 @@
+{
+  "name": "Precision Financial Calculator",
+  "description": "Multi-mode interactive financial calculator supporting Compound Interest, Simple Interest, Daily Compound Interest, and Forex Trading Compounding with Chart.js visualization and CSV export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
